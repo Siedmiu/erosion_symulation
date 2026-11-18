@@ -37,7 +37,7 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
 
     //tworzenie glfw window instance
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "kloce", glfwGetPrimaryMonitor(), NULL);
+    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "erosion_symulation", glfwGetPrimaryMonitor(), NULL);
     if (window == NULL) {
         std::cout << "Stworzenie okna GLFW nieudane" << std::endl;
         glfwTerminate();
