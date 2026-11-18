@@ -1,24 +1,25 @@
 #version 430 core
 
+//heights of the chunk's
 layout(std430, binding = 0) buffer VertexDataBuffer {
-    float compressed[];
+    float heights[];
 };
 
-flat out int v_faceDirection;
-flat out int v_TexID;
+//must match CHUNK_LENGTH in world.h !!!!!!!!!!
+const int CHUNK_LENGTH = 16;
+const int CHUNK_VERTEX_LENGTH = CHUNK_LENGTH + 1;
+
+//heights of cell corners (x0y0, x1y0, x0y1, x1y1)
+out vec4 v_cornerHeights;
 
 void main()
 {
-	float compressedData = compressed[gl_VertexID];
-	uint data = floatBitsToUint(compressedData);
+	int x = gl_VertexID % CHUNK_LENGTH;
+	int y = gl_VertexID / CHUNK_LENGTH;
+	int i = x + CHUNK_VERTEX_LENGTH * y;
 
-	uint x = (data >> 27) & 31u; // 5 bits
-    uint y = (data >> 19) & 255u; // 8 bits
-    uint z = (data >> 14) & 31u; // 5 bits
-    uint texID = (data >> 9) & 31u; // 5 bits
-	uint faceDirection = (data >> 6) & 7u; //3 bits
+	v_cornerHeights = vec4(heights[i], heights[i + 1], heights[i + CHUNK_VERTEX_LENGTH], heights[i + CHUNK_VERTEX_LENGTH + 1]);
 
-	gl_Position = vec4(float(x), float(y), float(z), 1.0);
-	v_TexID = int(texID);
-	v_faceDirection = int(faceDirection);
+	//world y is height
+	gl_Position = vec4(float(x), 0.0, float(y), 1.0);
 }

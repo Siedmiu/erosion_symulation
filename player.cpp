@@ -158,46 +158,6 @@ void player::updatePlayerVelocity(float vX, float vY, float vZ) {
 	playerVelocity = glm::vec3(vX, vY, vZ);
 }
 
-player::AABB player::getPlayerAABB() const {
-	return {
-		glm::vec3(playerX - PLAYERWIDTH / 2, playerY - PLAYERWIDTH / 2, playerZ - PLAYERHEIGHT),
-		glm::vec3(playerX + PLAYERWIDTH / 2, playerY + PLAYERWIDTH / 2, playerZ)
-	};
-}
-
-player::AABB player::getPlayerBroadAABB() const {
-    AABB broadAABB{};
-
-    //player AABB in brackets ()
-    if (playerVelocity.x > 0) {
-        broadAABB.min.x = (playerX - PLAYERWIDTH / 2);
-        broadAABB.max.x = (playerX + PLAYERWIDTH / 2) + playerVelocity.x;
-    }
-    else {
-        broadAABB.min.x = (playerX - PLAYERWIDTH / 2) + playerVelocity.x;
-        broadAABB.max.x = (playerX + PLAYERWIDTH / 2);
-    };
-
-    if (playerVelocity.y > 0) {
-        broadAABB.min.y = (playerY - PLAYERWIDTH / 2);
-        broadAABB.max.y = (playerY + PLAYERWIDTH / 2) + playerVelocity.y;
-    }
-    else {
-        broadAABB.min.y = (playerY - PLAYERWIDTH / 2) + playerVelocity.y;
-        broadAABB.max.y = (playerY + PLAYERWIDTH / 2);
-    };
-
-    if (playerVelocity.z > 0) {
-        broadAABB.min.z = (playerZ - PLAYERHEIGHT);
-        broadAABB.max.z = (playerZ) + playerVelocity.z;
-    } else {
-        broadAABB.min.z = (playerZ - PLAYERHEIGHT) + playerVelocity.z;
-        broadAABB.max.z = (playerZ);
-    };
-
-    return broadAABB;
-}
-
 /*
 glm::vec2 player::getPlayerChunk() const {
 	return glm::vec2(playerChunkX, playerChunkY);

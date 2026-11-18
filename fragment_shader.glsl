@@ -2,13 +2,16 @@
 
 out vec4 FragColor;
 
-in vec2 TexCoord;
-flat in int FragTexID;
 flat in vec3 FragNormals;
 
-uniform sampler2D texturesArray[4];
 uniform float near;
 uniform float far;
+
+//gradient dependent colour
+const vec3 FLAT_COLOUR = vec3(0.33f, 0.52f, 0.2f);
+const vec3 STEEP_COLOUR = vec3(0.45f, 0.43f, 0.4f);
+const float STEEP_NORMAL_Y = 0.75f;
+const float FLAT_NORMAL_Y = 0.9f;
 
 //diffusion lighting
 const bool DIFFUSION_LIGHTING = true;
@@ -30,12 +33,12 @@ float linearizeDepth(float depth, float near, float far) {
 
 void main()
 {
-    vec4 texColor = texture(texturesArray[FragTexID], TexCoord);
+    vec4 surfaceColor = vec4(mix(STEEP_COLOUR, FLAT_COLOUR, smoothstep(STEEP_NORMAL_Y, FLAT_NORMAL_Y, FragNormals.y)), 1.0f);
 
     if (DIFFUSION_LIGHTING) {
         float diff = max(dot(FragNormals, LIGHT_DIRECTION), 0.0f);
         vec3 diffuse = diff * LIGHT_COLOUR;
-        texColor *= vec4(AMBIENT_INTENSITY + diffuse, 1.0f);
+        surfaceColor *= vec4(AMBIENT_INTENSITY + diffuse, 1.0f);
     }
 
     if (ATMOSPHERIC_COLOURING) {
@@ -48,8 +51,8 @@ void main()
         //float fogFactor = 1.0 / (1.0 + ATTENUATION_FACTOR * distance * distance);
         fogFactor = clamp(fogFactor, 0.0, 1.0);
 
-        texColor = vec4(mix(FOG_COLOUR, texColor.rgb, fogFactor), texColor.a);
+        surfaceColor = vec4(mix(FOG_COLOUR, surfaceColor.rgb, fogFactor), surfaceColor.a);
     }
 
-    FragColor = texColor;
+    FragColor = surfaceColor;
 }

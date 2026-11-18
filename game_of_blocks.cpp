@@ -1,24 +1,9 @@
-//derivative terrain generation https://iquilezles.org/articles/morenoise/
-//noise generation https://www.scratchapixel.com/lessons/procedural-generation-virtual-worlds/procedural-patterns-noise-part-1/introduction.html
 //learnOpenGL my beloved https://learnopengl.com/Lighting/Basic-Lighting
-//colision detection therory https://gamedev.net/tutorials/programming/general-and-gameplay-programming/swept-aabb-collision-detection-and-response-r3084/
 //post processing https://www.youtube.com/watch?v=RepvBIfpcwE
-//image processing convolution https://www.youtube.com/watch?v=KuXjwB4LzSA
-//canny edge detection https://en.wikipedia.org/wiki/Canny_edge_detector
-//kuwahara https://www.umsl.edu/~kangh/Papers/kang-tpcg2010.pdf
 
 //do zrobienia
-// kolizja i chodzenie
 // z pre pass
-// 
-// moze:
-// naprawic oktawy
-//
-//block id:
-//32 = air
-//0 = grass
-//1 = dirt
-//2 = stone
+// SSAO
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -30,10 +15,8 @@
 #include "window.h"
 #include "renderer.h"
 #include "camera.h"
-#include "stb_image.h"
 #include "world.h"
 #include "player.h"
-#include "texture_loader.h"
 #include "errorReporting.h"
 #include "framebuffer.h"
 
@@ -43,11 +26,6 @@ const int SCR_WIDTH = 1920; //1280
 const int SCR_HEIGHT = 1080; //720
 const float FOV = 70.0f;
 const float TIMESTEP = 1.0f / 60.0f;
-
-bool cannyEdgeDetection = false;
-bool basicKuwahara = false;
-bool cannyAndKuwahara = false;
-bool splitScreen = false;
 
 int main() {
     //glfw inicjalizacja
@@ -96,54 +74,13 @@ int main() {
     unsigned int mainShader = shaders.shaderProgramID();
     unsigned int basicPostShader = shaders.framebufferShaderProgramID();
 
-    //multi step shaders:
-    //canny
-    int numberOfMultistepShadersCanny = 5;
-    unsigned int blurShader = shaders.blurShaderProgramID();
-    unsigned int blackAndWhiteShader = shaders.blackAndWhiteShaderProgramID();
-    unsigned int intensityGradientShader = shaders.intensityGradientShaderProgramID();
-    unsigned int magnitudeThreasholdingShader = shaders.magnitudeThreasholdingShaderProgramID();
-    unsigned int edgeTrackingByHysteresisShader = shaders.edgeTrackingByHysteresisShaderProgramID();
-    unsigned int cannyOverlayShader = shaders.cannyOverlayShaderProgramID();
-    unsigned int basicKuwaharaShader = shaders.basicKuwaharaShaderProgramID();
-    unsigned int splitScreenShader = shaders.splitScreenShaderProgramID();
-
     //set constants
     framebuffer framebuffer(SCR_WIDTH, SCR_HEIGHT);
     //initialize
     framebuffer.initialize();
 
-    if (cannyEdgeDetection || cannyAndKuwahara) {
-        if (cannyAndKuwahara) numberOfMultistepShadersCanny += 2;
-        framebuffer.setupPostProcessing(numberOfMultistepShadersCanny);
-    }
-    if (splitScreen) {
-        numberOfMultistepShadersCanny += 2;
-        framebuffer.setupPostProcessing(numberOfMultistepShadersCanny);
-    }
-    if (basicKuwahara && !cannyAndKuwahara) {
-        framebuffer.setupPostProcessing(1);
-    }
-    
     shaders.use(basicPostShader);
     shaders.setInt(basicPostShader, "screenTexture", 0);
-
-    //game textures shift by one for the base framebuffer texture, second fb and depth buffer
-    int mainbufferOffset = 2;
-    TextureLoader textureLoader(mainbufferOffset);
-    std::vector<std::string> textureFiles = {
-        "grass_block_top.png",
-        "dirt.png",
-        "stone.png",
-        "missing.png"
-    };
-
-    std::vector<unsigned int> textures = textureLoader.loadTextures(textureFiles);
-
-    shaders.use(mainShader);
-    for (int i = 0; i < textures.size(); i++) {
-        shaders.setInt(mainShader, "texturesArray[" + std::to_string(i) + "]", i + mainbufferOffset);
-    }
 
     //vertices storage objects
     unsigned int SSBO, VAO;
@@ -249,9 +186,6 @@ int main() {
                 fallingVelocity = 0.0f;
             }*/
 
-            //Colision detection
-            //world.sweptAABBcolisonCheck();
-            
             //handle velocity, air resistance, friction and gravity
             player.movePlayer(TIMESTEP);
             world.updatePlayerPosition();
@@ -273,46 +207,8 @@ int main() {
         //render
         renderer.render(VAO);
 
-        //framebuffer post process
-        if (cannyAndKuwahara) {
-            std::vector<unsigned int> postProcessShadersCanny = {
-            blurShader, blackAndWhiteShader, intensityGradientShader, magnitudeThreasholdingShader, edgeTrackingByHysteresisShader };
-
-            std::vector<unsigned int> kuwaharaShader = { basicKuwaharaShader };
-
-            //canny, kuwahara and overlay
-            framebuffer.cannyOverlay(postProcessShadersCanny, kuwaharaShader, cannyOverlayShader);
-            framebuffer.renderFinalOutput(basicPostShader, true);
-
-        } else if (splitScreen) {
-            std::vector<unsigned int> postProcessShadersCanny = {
-            blurShader, blackAndWhiteShader, intensityGradientShader, magnitudeThreasholdingShader, edgeTrackingByHysteresisShader };
-
-            std::vector<unsigned int> basicShader = { basicPostShader };
-
-            //canny, basic and split screen
-            framebuffer.cannyOverlay(postProcessShadersCanny, basicShader, splitScreenShader);
-            framebuffer.renderFinalOutput(basicPostShader, true);
-
-        }
-        else if (cannyEdgeDetection) {
-            std::vector<unsigned int> postProcessShadersCanny = {
-            blurShader, blackAndWhiteShader, intensityGradientShader, magnitudeThreasholdingShader, edgeTrackingByHysteresisShader };
-            
-            framebuffer.postProcessingChain(postProcessShadersCanny);
-            framebuffer.renderFinalOutput(basicPostShader, true);
-
-        }
-        else if (basicKuwahara) {
-            std::vector<unsigned int> postProcessShaders = { basicKuwaharaShader };
-            framebuffer.postProcessingChain(postProcessShaders);
-
-            framebuffer.renderFinalOutput(basicPostShader, true);
-
-        } else {
-            //dont use the chain
-            framebuffer.renderFinalOutput(basicPostShader, false);
-        }
+        //framebuffer (no post processing chain)
+        framebuffer.renderFinalOutput(basicPostShader, false);
 
         // (podwojny buffer), sprawdzanie eventow
         glfwSwapBuffers(window);
@@ -324,15 +220,6 @@ int main() {
 
     glDeleteProgram(mainShader);
     glDeleteProgram(basicPostShader);
-
-    glDeleteProgram(blurShader);
-    glDeleteProgram(blackAndWhiteShader);
-    glDeleteProgram(intensityGradientShader);
-    glDeleteProgram(magnitudeThreasholdingShader);
-    glDeleteProgram(edgeTrackingByHysteresisShader);
-    glDeleteProgram(basicKuwaharaShader);
-    glDeleteProgram(cannyOverlayShader);
-    glDeleteProgram(splitScreenShader);
 
     glfwTerminate();
 }

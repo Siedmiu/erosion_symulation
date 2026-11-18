@@ -20,22 +20,12 @@ private:
     glm::vec3 cameraFrontXYZ, cameraUpXYZ, forward;
     int playerChunkX, playerChunkY;
 
-    struct AABB {
-        glm::vec3 min;
-        glm::vec3 max;
-    };
-
     camera& cam;
 
     void decelerate(float time);
 
 public:
     player(camera& cam);
-
-    using Aabb = AABB;
-
-    static const unsigned short int PLAYERWIDTH = 1;
-    static const unsigned short int PLAYERHEIGHT = 2;
 
     //void accelUP(float time);
     void accelFRONTwalk(float time);
@@ -51,8 +41,6 @@ public:
     void updatePlayerPosition(float pX, float pY, float pZ);
     void updatePlayerPositionVector(glm::vec3 pos);
     void updatePlayerVelocity(float vX, float vY, float vZ);
-    AABB getPlayerAABB() const;
-    AABB getPlayerBroadAABB() const;
     //glm::vec2 getPlayerChunk() const;
     glm::vec3 getPlayerPosition() const;
     glm::vec3 getPlayerVelocity() const;
