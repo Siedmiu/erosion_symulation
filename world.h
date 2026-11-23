@@ -16,7 +16,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 //must match CHUNK_LENGTH in vertex_shader.glsl !!!!!!
-const unsigned short int CHUNK_LENGTH = 16, CHUNK_VERTEX_LENGTH = CHUNK_LENGTH + 1;
+const unsigned short int CHUNK_LENGTH = 32, CHUNK_VERTEX_LENGTH = CHUNK_LENGTH + 1;
 const float CHUNK_LENGTH_RECIPROCAL = 1.0f / CHUNK_LENGTH;
 
 //no data cells not drawn
@@ -27,10 +27,10 @@ private:
 	//WORLD SETTINGS
 	const unsigned short int RENDER_DISTANCE_CHUNKS = 50;
 	//heightmap size in vertices (cells = vertices - 1)
-	static const int MAP_WIDTH = 1025, MAP_LENGTH = 1025;
+	static const int MAP_WIDTH = 2049, MAP_LENGTH = 2049;
 
 	//SAMPLE TERRAIN SETTINGS
-	const float MOUNTAIN_HEIGHT = 200.0f, MOUNTAIN_RADIUS = 250.0f;
+	const float MOUNTAIN_HEIGHT = 200.0f, MOUNTAIN_RADIUS = 500.0f;
 
 	//player data
 	int playerChunkX = 0, playerChunkY = 0, lastPlayerChunkX = 1, lastPlayerChunkY = 1;

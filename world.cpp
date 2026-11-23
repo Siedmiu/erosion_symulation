@@ -171,11 +171,11 @@ void world::newChunk(int x, int y) {
 	newChunk->SSBO = 0;
 
 	//chunk mesh
-	auto t1 = std::chrono::high_resolution_clock::now();
+	//auto t1 = std::chrono::high_resolution_clock::now();
 	generateChunkMesh(*newChunk);
-	auto t2 = std::chrono::high_resolution_clock::now();
-	auto duration = std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-	std::cout << duration << std::endl;
+	//auto t2 = std::chrono::high_resolution_clock::now();
+	//auto duration = std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+	//std::cout << duration << std::endl;
 
 	chunks[{x, y}] = std::move(newChunk);
 }

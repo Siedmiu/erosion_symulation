@@ -6,7 +6,7 @@ layout(std430, binding = 0) buffer VertexDataBuffer {
 };
 
 //must match CHUNK_LENGTH in world.h !!!!!!!!!!
-const int CHUNK_LENGTH = 16;
+const int CHUNK_LENGTH = 32;
 const int CHUNK_VERTEX_LENGTH = CHUNK_LENGTH + 1;
 
 //heights of cell corners (x0y0, x1y0, x0y1, x1y1)

@@ -11,6 +11,7 @@
 *.sln.docstates
 *.png
 notes/
+terrain_data/
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

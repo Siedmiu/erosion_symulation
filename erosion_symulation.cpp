@@ -101,8 +101,8 @@ int main() {
     view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
 
     //projekcja prespektywa
-    float nearPlane = 0.1f;
-    float farPlane = 1500.0f; //this should be automatically adjusted to render distance
+    float nearPlane = 0.3f;
+    float farPlane = 2000.0f; //this should be automatically adjusted to render distance
     glm::mat4 projection = glm::mat4(1.0f);
     projection = glm::perspective(glm::radians(FOV), (float)SCR_WIDTH / (float)SCR_HEIGHT, nearPlane, farPlane);
     //projection = glm::ortho(0.0f, 60.0f, 0.0f, 10.0f, 0.1f, 1000.0f);
