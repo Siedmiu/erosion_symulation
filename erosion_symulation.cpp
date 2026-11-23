@@ -87,8 +87,8 @@ int main() {
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &SSBO);
 
-    //Edging mode (framebuffer zaslania)
-    //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    //Edging mode
+    const bool WIREFRAME = false;
 
     //-----------------TRANSFORMATION MATRICES----------------------------//
     shaders.use(mainShader);
@@ -205,7 +205,9 @@ int main() {
         }
 
         //render
+        if (WIREFRAME) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
         renderer.render(VAO);
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         //framebuffer (no post processing chain)
         framebuffer.renderFinalOutput(basicPostShader, false);
