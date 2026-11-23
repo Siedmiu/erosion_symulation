@@ -27,7 +27,13 @@ private:
 	//WORLD SETTINGS
 	const unsigned short int RENDER_DISTANCE_CHUNKS = 50;
 	//heightmap size in vertices (cells = vertices - 1)
+	//loaded terrain is cropped or padded with NO_DATA
 	static const int MAP_WIDTH = 2049, MAP_LENGTH = 2049;
+	//map scale
+	const float METRES_PER_CELL = 20.0f;
+
+	//TERRAIN DATA SETTINGS
+	const char* TERRAIN_DATA_PATH = "terrain_data/data/liwu";
 
 	//SAMPLE TERRAIN SETTINGS
 	const float MOUNTAIN_HEIGHT = 200.0f, MOUNTAIN_RADIUS = 500.0f;
@@ -47,7 +53,7 @@ private:
 		bool needsUpdate = true, notInFOV = false;
 	};
 
-	//heightMap[x + MAP_WIDTH * y]
+	//heightMap[x + MAP_WIDTH * y], x = east, y = south (row 0 = north edge)
 	std::vector<float> heightMap;
 
 	struct pairHash {

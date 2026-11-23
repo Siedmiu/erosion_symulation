@@ -2,9 +2,13 @@
 #include <iostream>
 #include <chrono>
 #include <cmath>
+#include "terrain_loader.h"
 
 world::world(player& playerOne, camera& cam) : playerOne(playerOne), cam(cam) {
-	generateSampleTerrain();
+	if (!loadTerrain(TERRAIN_DATA_PATH, heightMap, MAP_WIDTH, MAP_LENGTH, METRES_PER_CELL, NO_DATA)) {
+		std::cerr << "Terrain data not found!" << std::endl;
+		generateSampleTerrain();
+	}
 }
 
 void world::updatePlayerPosition() {
@@ -142,7 +146,7 @@ void world::generateChunkMesh(chunk& c) {
 
 void world::generateSampleTerrain() {
 	//test terrain
-	heightMap.resize(MAP_WIDTH * MAP_LENGTH);
+	heightMap.resize(size_t(MAP_WIDTH) * MAP_LENGTH);
 
 	const float centerX = (MAP_WIDTH - 1) * 0.5f;
 	const float centerY = (MAP_LENGTH - 1) * 0.5f;
