@@ -55,7 +55,7 @@ public:
     //post processing methods
     void renderToScreen(GLuint shader) const;
     void postProcessingChain(const std::vector<GLuint>& shaders);
-    void renderFinalOutput(GLuint finalShader, bool usePostProcess = true);
+    void renderFinalOutput(GLuint finalShader, int windowWidth, int windowHeight, bool usePostProcess = true);
 
     GLuint getMainColorTexture() const { return mainBuffer.texture; }
     GLuint getPostProcessTexture(int index) const;

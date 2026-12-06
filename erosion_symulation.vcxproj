@@ -138,6 +138,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\src\glad.c" />
+    <ClCompile Include="asset_path.cpp" />
     <ClCompile Include="camera.cpp" />
     <ClCompile Include="errorReporting.cpp" />
     <ClCompile Include="framebuffer.cpp" />
@@ -150,6 +151,7 @@
     <ClCompile Include="world.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="asset_path.h" />
     <ClInclude Include="camera.h" />
     <ClInclude Include="errorReporting.h" />
     <ClInclude Include="framebuffer.h" />

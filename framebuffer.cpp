@@ -89,11 +89,13 @@ void framebuffer::setupPostProcessing(int numberOfPasses) {
 
 void framebuffer::bindMainFramebuffer() const {
     glBindFramebuffer(GL_FRAMEBUFFER, mainBuffer.fbo);
+    glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
 }
 
 void framebuffer::bindPostProcessBuffer(int index) {
     if (index >= 0 && index < postProcessBuffers.size()) {
         glBindFramebuffer(GL_FRAMEBUFFER, postProcessBuffers[index].fbo);
+        glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
     }
     else {
         std::cerr << "Invalid multipass framebuffer index!" << std::endl;
@@ -140,8 +142,10 @@ void framebuffer::postProcessingChain(const std::vector<GLuint>& shaders) {
 }
 
 //true to use the chain, false to just use base framebuffer
-void framebuffer::renderFinalOutput(GLuint finalShader, bool usePostProcess) {
+void framebuffer::renderFinalOutput(GLuint finalShader, int windowWidth, int windowHeight, bool usePostProcess) {
     bindDefaultFramebuffer();
+    if (windowWidth <= 0 || windowHeight <= 0) return;
+    glViewport(0, 0, windowWidth, windowHeight);
     glUseProgram(finalShader);
     glBindVertexArray(canvasVAO);
     glDisable(GL_DEPTH_TEST);

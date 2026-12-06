@@ -2,10 +2,6 @@
 
 const float STATIC_SPEED = 5.5f;
 
-void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
-    glViewport(0, 0, width, height);
-}
-
 void mouse_callback(GLFWwindow* window, double xpos, double ypos) {
     camera &cam = camera::getCamera();
 

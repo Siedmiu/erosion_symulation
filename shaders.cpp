@@ -1,4 +1,5 @@
 #include "shaders.h"
+#include "asset_path.h"
 
 shaders::shaders() {
     //kompilacja shaderow
@@ -83,7 +84,7 @@ std::unordered_map<std::string, std::string> shaders::loadShaderFiles(const std:
 
         try {
             //shaderFile.open("../shaders/" + filename);
-            shaderFile.open(filename);
+            shaderFile.open(assetPath(filename));
 
             std::stringstream shaderStream;
             shaderStream << shaderFile.rdbuf();

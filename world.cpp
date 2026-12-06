@@ -3,9 +3,10 @@
 #include <chrono>
 #include <cmath>
 #include "terrain_loader.h"
+#include "asset_path.h"
 
 world::world(player& playerOne, camera& cam) : playerOne(playerOne), cam(cam) {
-	if (!loadTerrain(TERRAIN_DATA_PATH, heightMap, MAP_WIDTH, MAP_LENGTH, METRES_PER_CELL, NO_DATA)) {
+	if (!loadTerrain(assetPath(TERRAIN_DATA_PATH), heightMap, MAP_WIDTH, MAP_LENGTH, METRES_PER_CELL, NO_DATA)) {
 		std::cerr << "Terrain data not found!" << std::endl;
 		generateSampleTerrain();
 	}

@@ -44,14 +44,11 @@ int main() {
         return -1;
     }
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    //handle the window creation messages (show, focus, size) before loading
+    glfwPollEvents();
 
     //camera
     camera& cam = camera::getCamera();
-
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-    glfwSetCursorPosCallback(window, mouse_callback);
-
 
     //inicjalizacja glad PRZED urzyciem OpenGL
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
@@ -131,12 +128,6 @@ int main() {
     //inicjalizacja renderer
     renderer renderer(mainShader, world);
 
-    //time
-    float timeAccumulator = 0.0f;
-    float currentTime = (float)glfwGetTime();
-    float newTime = (float)glfwGetTime();
-    float frameTime = newTime - currentTime;
-
     view = glm::lookAt(glm::vec3(0.0f, 0.0f, 3.0f), // [ rx ry rz 0 ]
                        glm::vec3(0.0f, 0.0f, 0.0f), // [ ux uy uz 0 ]
                        glm::vec3(0.0f, 1.0f, 0.0f));// [ dx dy dz 0 ]
@@ -145,6 +136,21 @@ int main() {
     //initial positon
     player.updatePlayerPositionVector(cam.getXYZ());
     world.updatePlayerPosition();
+
+    //starting chunks are built before the loop (no window messages are handled while loading)
+    world.createChunks();
+
+    //capture the mouse only after loading, when the window handles messages again
+    //(disabling it during loading can leave a frozen busy cursor on screen)
+    glfwPollEvents();
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetCursorPosCallback(window, mouse_callback);
+
+    //time (after loading so the first frame does not catch up the loading time)
+    float timeAccumulator = 0.0f;
+    float currentTime = (float)glfwGetTime();
+    float newTime = (float)glfwGetTime();
+    float frameTime = newTime - currentTime;
 
     //gravity move to velocity
     //const float GRAVITATIONAL_CONSTANT = 9.81f;
@@ -210,7 +216,10 @@ int main() {
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         //framebuffer (no post processing chain)
-        framebuffer.renderFinalOutput(basicPostShader, false);
+        //set window size to 0 x 0 while minimized
+        int windowWidth = 0, windowHeight = 0;
+        glfwGetFramebufferSize(window, &windowWidth, &windowHeight);
+        framebuffer.renderFinalOutput(basicPostShader, windowWidth, windowHeight, false);
 
         // (podwojny buffer), sprawdzanie eventow
         glfwSwapBuffers(window);
