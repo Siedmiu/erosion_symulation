@@ -12,6 +12,7 @@
 *.png
 notes/
 terrain_data/
+rain_data/
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

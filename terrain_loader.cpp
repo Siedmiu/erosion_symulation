@@ -4,23 +4,19 @@
 #include <algorithm>
 #include <cmath>
 
-bool loadTerrain(const std::string& basePath, std::vector<float>& heightMap, int mapWidth, int mapLength, float metresPerCell, float noDataValue) {
+bool loadTerrainGrid(const std::string& basePath, terrainGrid& grid) {
 	//header: nx ny dx dy e0 n0 nodata nx, ny in points, dx, dy cell size in metres
 	std::ifstream header(basePath + ".hdr.txt");
 	long long nx = 0, ny = 0;
-	float dx = 0.0f, dy = 0.0f, fileNoData = 0.0f;
-	double e0 = 0.0, n0 = 0.0;
+	terrainGrid g;
 
-	if (!(header >> nx >> ny >> dx >> dy >> e0 >> n0 >> fileNoData)) {
+	if (!(header >> nx >> ny >> g.dx >> g.dy >> g.e0 >> g.n0 >> g.noData)) {
 		std::cerr << "Cannot read terrain header" << std::endl;
 		return false;
 	}
-	if (nx < 2 || ny < 2 || dx <= 0.0f || dy <= 0.0f) {
+	if (nx < 2 || ny < 2 || g.dx <= 0.0 || g.dy <= 0.0) {
 		std::cerr << "Invalid terrain header" << std::endl;
 		return false;
-	}
-	if (std::abs(dx - metresPerCell) > 0.001f || std::abs(dy - metresPerCell) > 0.001f) {
-		std::cerr << "Warning: terrain cell " << dx << " x " << dy << " m does not match map scale " << metresPerCell << " m, terrain will be distorted" << std::endl;
 	}
 
 	std::ifstream data(basePath + ".f32", std::ios::binary | std::ios::ate);
@@ -34,9 +30,30 @@ bool loadTerrain(const std::string& basePath, std::vector<float>& heightMap, int
 		return false;
 	}
 
-	const int copyWidth = (int)std::min<long long>(nx, mapWidth);
-	const int copyLength = (int)std::min<long long>(ny, mapLength);
-	if (nx > mapWidth || ny > mapLength) {
+	g.nx = (int)nx;
+	g.ny = (int)ny;
+	g.heights.resize(size_t(nx) * ny);
+	data.seekg(0);
+	if (!data.read(reinterpret_cast<char*>(g.heights.data()), std::streamsize(expectedBytes))) {
+		std::cerr << "Cannot read terrain data: " << basePath << ".f32" << std::endl;
+		return false;
+	}
+
+	grid = std::move(g);
+	return true;
+}
+
+bool loadTerrain(const std::string& basePath, std::vector<float>& heightMap, int mapWidth, int mapLength, float metresPerCell, float noDataValue) {
+	terrainGrid g;
+	if (!loadTerrainGrid(basePath, g)) return false;
+
+	if (std::abs(g.dx - metresPerCell) > 0.001 || std::abs(g.dy - metresPerCell) > 0.001) {
+		std::cerr << "Warning: terrain cell " << g.dx << " x " << g.dy << " m does not match map scale " << metresPerCell << " m" << std::endl;
+	}
+
+	const int copyWidth = std::min(g.nx, mapWidth);
+	const int copyLength = std::min(g.ny, mapLength);
+	if (g.nx > mapWidth || g.ny > mapLength) {
 		std::cerr << "Warning: terrain cropped" << std::endl;
 	}
 
@@ -44,19 +61,14 @@ bool loadTerrain(const std::string& basePath, std::vector<float>& heightMap, int
 	const float heightScale = 1.0f / metresPerCell;
 
 	for (int y = 0; y < copyLength; y++) {
+		const float* source = g.heights.data() + size_t(g.nx) * y;
 		float* row = heights.data() + size_t(mapWidth) * y;
-		data.seekg(std::streamoff(y * nx * (long long)sizeof(float)));
-		if (!data.read(reinterpret_cast<char*>(row), std::streamsize(copyWidth) * sizeof(float))) {
-			std::cerr << "Cannot read terrain data row " << y << ": " << basePath << ".f32" << std::endl;
-			return false;
-		}
-
 		for (int x = 0; x < copyWidth; x++) {
-			row[x] = (row[x] == fileNoData) ? noDataValue : row[x] * heightScale;
+			row[x] = (source[x] == g.noData) ? noDataValue : source[x] * heightScale;
 		}
 	}
 
 	heightMap = std::move(heights);
-	std::cout << "Loaded terrain " << nx << " x " << ny << " points, cell " << dx << " m" << std::endl;
+	std::cout << "Loaded terrain " << g.nx << " x " << g.ny << " points, cell " << g.dx << " m" << std::endl;
 	return true;
 }

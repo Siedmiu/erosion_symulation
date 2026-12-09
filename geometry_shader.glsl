@@ -31,8 +31,13 @@ void main() {
 	vec3 p11 = basePos + vec3(1.0f, h.w, 1.0f);
 
 	//counter clockwise from above
-	createTriangle(p00, p01, p10);
-	createTriangle(p10, p01, p11);
+	if (h.x + h.w < h.y + h.z) {
+		createTriangle(p00, p11, p10);
+		createTriangle(p00, p01, p11);
+	} else { //cell split along lower diagonal to avoid holes
+		createTriangle(p00, p01, p10);
+		createTriangle(p10, p01, p11);
+	}
 }
 
 void createTriangle(vec3 a, vec3 b, vec3 c) {
