@@ -33,7 +33,7 @@ private:
 	const float METRES_PER_CELL = 20.0f;
 
 	//TERRAIN DATA SETTINGS
-	const char* TERRAIN_DATA_PATH = "terrain_data/simulated/liwu_loop001";
+	const char* TERRAIN_DATA_PATH = "terrain_data/simulated/liwu_0010";
 
 	//SAMPLE TERRAIN SETTINGS
 	const float MOUNTAIN_HEIGHT = 200.0f, MOUNTAIN_RADIUS = 500.0f;
