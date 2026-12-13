@@ -1,77 +1,20 @@
-//  g++ -std=c++17 -O2 simulation/simulation.cpp simulation/flow.cpp simulation/erosion.cpp simulation/rain.cpp terrain_loader.cpp asset_path.cpp -o build/simulation.exe
+//  g++ -std=c++17 -O2 -Ibuild/glad/include *.cpp simulation/*.cpp build/glad.o -lglfw3 -o build/erosion_symulation.exe
 
-// --loops N -> number of loops over the rain data
-// --dt Y -> number of model years per rain day
-// --rate R -> erodibility K, around R mm/yr
-// --theta T -> sets erosion threshold psi to T times the river erosion
-// --uplift U -> uplift of tectonic plates in mm/yr
+#include "simulation.h"
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <iostream>
-#include <string>
-#include <vector>
 
-#include "erosion.h"
-#include "flow.h"
-#include "rain.h"
 #include "../terrain_loader.h"
 #include "../asset_path.h"
 
-struct simulationParams {
-	streamPowerParams erosion; //K and psi
-
-	double uplift = 0.0;
-	double dt = 5.0; //model years per rain day
-};
-
-class simulation {
-public:
-	bool loadTerrain(const std::string& basePath); //load terrain heights
-	void selectCatchment(); //find water catchments to freeze their heights
-	bool loadRain(const std::string& basePath); // load rain data
-	
-	void configure(const simulationParams& params); //set configured parameters
-	
-	void runDays(long long days); //simulate for given number of rain days
-
-	double meanDischargeSlopeIndex(); //average of Q^m S over the catchment, to calculate mean erosion rate K and psi
-	double medianChannelErosion(double K, double minArea = 1e6); //median erosion rate K Q^m S of river cells
-
-	int recordDays() const { return rainData.days; }
-	double time() const { return timeYears; }
-	long long erosionSteps() const { return wetSteps; } // rain days simulated
-	double meanErosionDepth() const; //average lowering of the catchment in meters
-
-private:
-	grid g;
-	std::vector<double> h, h0;
-	std::vector<uint8_t> active, mask; //mask = catchment cells
-	std::vector<int> cells;
-	int outlet = -1;
-
-	flowNetwork net;
-	std::vector<double> Q, rain, weight, upliftRate;
-
-	rainRecord rainData;
-	std::vector<uint8_t> wet;
-	simulationParams params;
-
-	long long days = 0, wetSteps = 0;
-	double timeYears = 0.0;
-
-	long long advance(long long maxDays); //simulates one day / run of dry days; returns number of days done
-	void upliftOnly(double duration);
-	void route(const std::vector<double>& rainRate);// water flow direction, discharge Q of rain rate
-};
-
 namespace {
-	void usage() {
-		std::printf("options: --loops N --dt Y --rate R --theta T --uplift U\n");
-	}
+	const double DT = 5.0; //number of model years per rain day
+	const double RATE = 4.5; //erodibility K, around RATE mm/yr
+	const double THETA = 1.0; //sets erosion threshold psi to THETA * the river erosion
+	const double UPLIFT = 0.0; //uplift of tectonic plates in mm/yr
 }
 
 bool simulation::loadTerrain(const std::string& basePath) {
@@ -216,51 +159,53 @@ double simulation::meanErosionDepth() const {
 	return cells.empty() ? 0.0 : sum / cells.size();
 }
 
-int main(int argc, char** argv) {
-	int loops = 1;
-	double dt = 5.0, rate = 4.5, theta = 0.0, uplift = 0.0;
+simulationThread::~simulationThread() {
+	stopRequested = true;
+	if (worker.joinable()) worker.join();
+}
 
-	for (int a = 1; a < argc; a++) {
-		const std::string key = argv[a];
-		if (a + 1 >= argc) {
-			usage();
-			return 1;
-		}
-		const char* value = argv[++a];
-		if (key == "--loops") loops = std::atoi(value);
-		else if (key == "--dt") dt = std::atof(value);
-		else if (key == "--rate") rate = std::atof(value);
-		else if (key == "--theta") theta = std::atof(value);
-		else if (key == "--uplift") uplift = std::atof(value);
-		else {
-			usage();
-			return 1;
-		}
-	}
-	if (loops < 1 || dt <= 0.0) {
-		usage();
-		return 1;
-	}
+void simulationThread::start() {
+	worker = std::thread(&simulationThread::run, this);
+}
 
+bool simulationThread::takeHeights(std::vector<double>& heights, int& nx, int& ny) {
+	std::lock_guard<std::mutex> guard(lock);
+	if (!fresh) return false;
+	heights.swap(latest);
+	nx = latestNx;
+	ny = latestNy;
+	fresh = false;
+	return true;
+}
+
+void simulationThread::run() {
 	simulation sim;
-	if (!sim.loadTerrain(assetPath("terrain_data/data/liwu"))) return 1;
+	if (!sim.loadTerrain(assetPath("terrain_data/data/liwu"))) return;
 	sim.selectCatchment();
-	if (!sim.loadRain(assetPath("rain_data/data/liwu_rain"))) return 1;
+	if (!sim.loadRain(assetPath("rain_data/data/liwu_rain"))) return;
 
-	//K and psi based on --rate --theta calculated on start terrain
-	const double K = rate * 1e-3 / sim.meanDischargeSlopeIndex();
-	const double psi = theta > 0.0 ? theta * sim.medianChannelErosion(K) : 0.0;
+	//K and psi based on RATE and THETA calculated on start terrain
+	const double K = RATE * 1e-3 / sim.meanDischargeSlopeIndex();
+	const double psi = THETA > 0.0 ? THETA * sim.medianChannelErosion(K) : 0.0;
 
 	simulationParams p;
 	p.erosion = { K, psi };
-	p.uplift = uplift * 1e-3;
-	p.dt = dt;
+	p.uplift = UPLIFT * 1e-3;
+	p.dt = DT;
 	sim.configure(p);
 
-	const int days = sim.recordDays();
-	//std::printf("K %.4e (mean lowering %.2f mm/yr with the mean rain), m %.2f, psi %.4e m/yr (theta %.2f), U %.2f mm/yr, dt %.2f yr\n", K, rate, DISCHARGE_EXPONENT, psi, theta, uplift, dt);
-	//std::printf("%d loop(s) of %d days = %.0f yr each\n", loops, days, days * dt);
+	//one loop over the rain data
+	long long steps = sim.erosionSteps();
+	for (int day = 0; day < sim.recordDays() && !stopRequested; day++) {
+		sim.runDays(1);
+		if (sim.erosionSteps() == steps) continue;
+		steps = sim.erosionSteps();
 
-	for (int loop = 1; loop <= loops; loop++) sim.runDays(days);
-	return 0;
+		std::lock_guard<std::mutex> guard(lock);
+		latest = sim.heights();
+		latestNx = sim.getGrid().nx;
+		latestNy = sim.getGrid().ny;
+		fresh = true;
+	}
+	if (!stopRequested) std::cout << "Simulation finished: " << sim.time() << " years, mean erosion " << sim.meanErosionDepth() << " m" << std::endl;
 }

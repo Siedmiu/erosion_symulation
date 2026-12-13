@@ -19,6 +19,7 @@
 #include "player.h"
 #include "errorReporting.h"
 #include "framebuffer.h"
+#include "simulation/simulation.h"
 
 #include <iostream>
 
@@ -128,6 +129,12 @@ int main() {
     //inicjalizacja renderer
     renderer renderer(mainShader, world);
 
+    //simulation separate thread
+    simulationThread erosion;
+    erosion.start();
+    std::vector<double> erodedHeights;
+    int erodedWidth = 0, erodedLength = 0;
+
     view = glm::lookAt(glm::vec3(0.0f, 0.0f, 3.0f), // [ rx ry rz 0 ]
                        glm::vec3(0.0f, 0.0f, 0.0f), // [ ux uy uz 0 ]
                        glm::vec3(0.0f, 1.0f, 0.0f));// [ dx dy dz 0 ]
@@ -165,6 +172,10 @@ int main() {
 
         //generate chunks around player
         world.createChunks();
+
+        if (erosion.takeHeights(erodedHeights, erodedWidth, erodedLength)) {
+            world.updateTerrain(erodedHeights, erodedWidth, erodedLength);
+        }
 
         //bind framebuffer before drawing anything
         framebuffer.bindMainFramebuffer();

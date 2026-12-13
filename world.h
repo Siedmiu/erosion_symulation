@@ -33,7 +33,7 @@ private:
 	const float METRES_PER_CELL = 20.0f;
 
 	//TERRAIN DATA SETTINGS
-	const char* TERRAIN_DATA_PATH = "terrain_data/simulated/liwu_0010";
+	const char* TERRAIN_DATA_PATH = "terrain_data/data/liwu";
 
 	//SAMPLE TERRAIN SETTINGS
 	const float MOUNTAIN_HEIGHT = 200.0f, MOUNTAIN_RADIUS = 500.0f;
@@ -69,6 +69,7 @@ private:
 	std::unordered_set<std::pair<int, int>, pairHash> existingChunks;
 
 	void generateChunkMesh(chunk& c);
+	void fillChunkHeights(const chunk& c, std::vector<float>& vertices) const;
 	void generateSampleTerrain();
 
 	void newChunk(int x, int y);
@@ -92,6 +93,7 @@ public:
 
 	void updatePlayerPosition();
 	void createChunks();
+	void updateTerrain(const std::vector<double>& heights, int nx, int ny);
 
 	const std::unordered_map<std::pair<int, int>, std::unique_ptr<Chunk>, pairHash>& getChunks() const {
 		return chunks;

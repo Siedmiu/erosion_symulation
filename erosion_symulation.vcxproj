@@ -146,6 +146,10 @@
     <ClCompile Include="player.cpp" />
     <ClCompile Include="renderer.cpp" />
     <ClCompile Include="shaders.cpp" />
+    <ClCompile Include="simulation\erosion.cpp" />
+    <ClCompile Include="simulation\flow.cpp" />
+    <ClCompile Include="simulation\rain.cpp" />
+    <ClCompile Include="simulation\simulation.cpp" />
     <ClCompile Include="terrain_loader.cpp" />
     <ClCompile Include="window.cpp" />
     <ClCompile Include="world.cpp" />
@@ -158,6 +162,10 @@
     <ClInclude Include="player.h" />
     <ClInclude Include="renderer.h" />
     <ClInclude Include="shaders.h" />
+    <ClInclude Include="simulation\erosion.h" />
+    <ClInclude Include="simulation\flow.h" />
+    <ClInclude Include="simulation\rain.h" />
+    <ClInclude Include="simulation\simulation.h" />
     <ClInclude Include="terrain_loader.h" />
     <ClInclude Include="window.h" />
     <ClInclude Include="world.h" />

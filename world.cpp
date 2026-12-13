@@ -2,6 +2,7 @@
 #include <iostream>
 #include <chrono>
 #include <cmath>
+#include <algorithm>
 #include "terrain_loader.h"
 #include "asset_path.h"
 
@@ -118,14 +119,7 @@ void world::generateChunkMesh(chunk& c) {
 	//vertex shader: cell -> point
 	// geometry shader cell -> 2 triangles
 	std::vector<float> vertices(CHUNK_VERTEX_LENGTH * CHUNK_VERTEX_LENGTH);
-	const int originX = c.chunkX * CHUNK_LENGTH;
-	const int originY = c.chunkY * CHUNK_LENGTH;
-
-	for (int cy = 0; cy < CHUNK_VERTEX_LENGTH; cy++) {
-		for (int cx = 0; cx < CHUNK_VERTEX_LENGTH; cx++) {
-			vertices[get2dCoordChunk(cx, cy)] = getHeight(originX + cx, originY + cy);
-		}
-	}
+	fillChunkHeights(c, vertices);
 
 	//VAO for a draw command
 	glCreateVertexArrays(1, &c.VAO);
@@ -143,6 +137,34 @@ void world::generateChunkMesh(chunk& c) {
 	c.vertexCount = CHUNK_LENGTH * CHUNK_LENGTH;
 	c.needsUpdate = false;
 	c.notInFOV = false;
+}
+
+void world::fillChunkHeights(const chunk& c, std::vector<float>& vertices) const {
+	const int originX = c.chunkX * CHUNK_LENGTH;
+	const int originY = c.chunkY * CHUNK_LENGTH;
+	for (int cy = 0; cy < CHUNK_VERTEX_LENGTH; cy++) {
+		for (int cx = 0; cx < CHUNK_VERTEX_LENGTH; cx++) {
+			vertices[get2dCoordChunk(cx, cy)] = getHeight(originX + cx, originY + cy);
+		}
+	}
+}
+
+void world::updateTerrain(const std::vector<double>& heights, int nx, int ny) {
+	const float heightScale = 1.0f / METRES_PER_CELL;
+	for (int y = 0; y < std::min(ny, MAP_LENGTH); y++) {
+		for (int x = 0; x < std::min(nx, MAP_WIDTH); x++) {
+			float& cell = heightMap[get2dCoordMap(x, y)];
+			if (cell != NO_DATA) cell = float(heights[x + size_t(nx) * y]) * heightScale;
+		}
+	}
+
+	std::vector<float> vertices(CHUNK_VERTEX_LENGTH * CHUNK_VERTEX_LENGTH);
+	for (const auto& chunkPair : chunks) {
+		const chunk& c = *chunkPair.second;
+		if (c.chunkX * CHUNK_LENGTH >= nx || c.chunkY * CHUNK_LENGTH >= ny) continue;
+		fillChunkHeights(c, vertices);
+		glNamedBufferSubData(c.SSBO, 0, vertices.size() * sizeof(float), vertices.data());
+	}
 }
 
 void world::generateSampleTerrain() {
