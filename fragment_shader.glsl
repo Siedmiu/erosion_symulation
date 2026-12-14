@@ -23,7 +23,7 @@ const vec3 LIGHT_COLOUR = vec3(0.4f);
 //it is possible to split the factor for each colour channel
 //but the result might be too photo realistic
 const bool ATMOSPHERIC_COLOURING = true;
-const float ATTENUATION_FACTOR = 0.000002f;
+const float ATTENUATION_FACTOR = 0.000001f;
 const vec3 FOG_COLOUR = vec3(0.65f, 0.65f, 0.65f);
 
 //z buffer depth linearization function

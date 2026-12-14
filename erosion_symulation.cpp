@@ -23,8 +23,6 @@
 
 #include <iostream>
 
-const int SCR_WIDTH = 1920; //1280
-const int SCR_HEIGHT = 1080; //720
 const float FOV = 70.0f;
 const float TIMESTEP = 1.0f / 60.0f;
 
@@ -37,8 +35,17 @@ int main() {
     glfwWindowHint(GLFW_SAMPLES, 4);
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
 
+    //base resolution on monitor settings
+    GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+    glfwWindowHint(GLFW_RED_BITS, mode->redBits);
+    glfwWindowHint(GLFW_GREEN_BITS, mode->greenBits);
+    glfwWindowHint(GLFW_BLUE_BITS, mode->blueBits);
+    glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
+    const int SCR_WIDTH = mode->width, SCR_HEIGHT = mode->height;
+
     //tworzenie glfw window instance
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "erosion_symulation", glfwGetPrimaryMonitor(), NULL);
+    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "erosion_symulation", monitor, NULL);
     if (window == NULL) {
         std::cout << "Stworzenie okna GLFW nieudane" << std::endl;
         glfwTerminate();
