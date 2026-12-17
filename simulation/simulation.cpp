@@ -43,17 +43,20 @@ bool simulation::loadTerrain(const std::string& basePath) {
 
 void simulation::selectCatchment() {
 	//water may leave at any cell on the edge of the map
+	const std::vector<int> edge = boundaryCells(g, active);
 	flowNetwork whole;
-	whole.build(g, h, active, boundaryCells(g, active), false);
+	whole.build(g, h, active, edge);
 	const double cellArea = g.dx * g.dx;
 	std::vector<double> area;
-	accumulate(whole.stack, whole.receiver, std::vector<double>(g.size(), cellArea), area);
+	accumulate(whole.drainStack, whole.drainReceiver, std::vector<double>(g.size(), cellArea), area);
 
+	// catchment = everything that drains to the edge cell with the largest area
+	// so only the full catchment for the terrain data is simulated and the cutoff catchments are frozen
 	outlet = -1;
-	for (int b : whole.baseNodes) {
-		if (outlet < 0 || area[b] > area[outlet]) outlet = b;
+	for (int e : edge) {
+		if (outlet < 0 || area[e] > area[outlet]) outlet = e;
 	}
-	upstreamMask(whole.stack, whole.receiver, outlet, mask);
+	upstreamMask(whole.drainStack, whole.drainReceiver, outlet, mask);
 	cells.clear();
 	for (size_t i = 0; i < g.size(); i++) {
 		if (mask[i]) cells.push_back((int)i);
@@ -89,12 +92,12 @@ void simulation::upliftOnly(double duration) {
 
 void simulation::route(const std::vector<double>& rainRate) {
 	//flow on the catchment, water leaves only at the outlet
-	net.build(g, h, mask, { outlet }, true);
+	net.build(g, h, mask, { outlet });
 	//discharge = rain * cell area, += downstream
 	const double cellArea = g.dx * g.dx;
 	weight.assign(g.size(), 0.0);
 	for (int c : cells) weight[c] = rainRate[c] * cellArea;
-	accumulate(net.stack, net.receiver, weight, Q);
+	accumulate(net.drainStack, net.drainReceiver, weight, Q);
 }
 
 long long simulation::advance(long long maxDays) {
@@ -140,7 +143,7 @@ double simulation::medianChannelErosion(double K, double minArea) {
 	meanRainField(rainData, g, cells, rate);
 	route(rate);
 	std::vector<double> area;
-	accumulate(net.stack, net.receiver, std::vector<double>(g.size(), g.dx * g.dx), area);
+	accumulate(net.drainStack, net.drainReceiver, std::vector<double>(g.size(), g.dx * g.dx), area);
 
 	std::vector<double> rates;
 	for (int c : cells) {

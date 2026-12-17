@@ -8,7 +8,11 @@ void erodeImplicit(const std::vector<int>& stack, const std::vector<int>& receiv
 
 	for (int i : stack) {
 		const int r = receiver[i];
-		if (r == i) continue;
+		if (r == i) {
+			//outlet (no uplift) or pit: only rises
+			if (hasUplift) h[i] += uplift[i] * dt;
+			continue;
+		}
 
 		const double hr = h[r];
 		const double hi = h[i] + (hasUplift ? uplift[i] * dt : 0.0);

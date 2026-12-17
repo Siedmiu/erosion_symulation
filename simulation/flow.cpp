@@ -1,7 +1,7 @@
 #include "flow.h"
+#include <algorithm>
 #include <cmath>
 #include <functional>
-#include <limits>
 #include <queue>
 #include <utility>
 
@@ -105,50 +105,6 @@ void computeReceiversD8(const grid& g, const std::vector<double>& z, const std::
 	}
 }
 
-void priorityFloodEpsilon(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& seeds, std::vector<double>& filled) {
-	filled = h;
-	std::vector<uint8_t> closed(g.size(), 0);
-
-	using entry = std::pair<double, int>;
-	std::priority_queue<entry, std::vector<entry>, std::greater<entry>> open;
-	std::vector<int> pit;
-	size_t pitHead = 0;
-
-	for (int s : seeds) {
-		if (!active[s] || closed[s]) continue;
-		closed[s] = 1;
-		open.emplace(filled[s], s);
-	}
-
-	while (!open.empty() || pitHead < pit.size()) {
-		int c;
-		if (pitHead < pit.size()) {
-			c = pit[pitHead++];
-		} else {
-			pit.clear();
-			pitHead = 0;
-			c = open.top().second;
-			open.pop();
-		}
-
-		const double raised = std::nextafter(filled[c], std::numeric_limits<double>::infinity());
-		const int x = c % g.nx, y = c / g.nx;
-		for (int k = 0; k < 8; k++) {
-			const int nx = x + NEIGHBOUR_DX[k], ny = y + NEIGHBOUR_DY[k];
-			if (nx < 0 || ny < 0 || nx >= g.nx || ny >= g.ny) continue;
-			const int j = nx + g.nx * ny;
-			if (!active[j] || closed[j]) continue;
-			closed[j] = 1;
-			if (filled[j] <= raised) {
-				filled[j] = raised;
-				pit.push_back(j);
-			} else {
-				open.emplace(filled[j], j);
-			}
-		}
-	}
-}
-
 std::vector<int> boundaryCells(const grid& g, const std::vector<uint8_t>& active) {
 	std::vector<int> cells;
 	for (int y = 0; y < g.ny; y++) {
@@ -166,16 +122,11 @@ std::vector<int> boundaryCells(const grid& g, const std::vector<uint8_t>& active
 	return cells;
 }
 
-void flowNetwork::build(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& seeds, bool seedsAreBase) {
-	//receivers in filled pits
-	priorityFloodEpsilon(g, h, active, seeds, filled);
-
-	computeReceiversD8(g, filled, active, receiver, length);
-	if (seedsAreBase) {
-		for (int s : seeds) {
-			receiver[s] = s;
-			length[s] = 0.0;
-		}
+void flowNetwork::build(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& outlets) {
+	computeReceiversD8(g, h, active, receiver, length);
+	for (int o : outlets) {
+		receiver[o] = o;
+		length[o] = 0.0;
 	}
 
 	//donors and stack
@@ -185,6 +136,56 @@ void flowNetwork::build(const grid& g, const std::vector<double>& h, const std::
 	}
 	computeDonors(receiver, donors);
 	computeStack(baseNodes, donors, stack);
+
+	connectPits(g, h, active, outlets);
+	std::vector<int> drainBase;
+	for (size_t i = 0; i < drainReceiver.size(); i++) {
+		if (active[i] && drainReceiver[i] == (int)i) drainBase.push_back((int)i);
+	}
+	computeDonors(drainReceiver, drainDonors);
+	computeStack(drainBase, drainDonors, drainStack);
+}
+
+void flowNetwork::connectPits(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& outlets) {
+	drainReceiver = receiver;
+
+	//base node is the catchment of every cell
+	// catchment may be a outlet or a pit of water.
+	std::vector<int> catchment(g.size(), -1);
+	for (int i : stack) catchment[i] = (receiver[i] == i) ? i : catchment[receiver[i]];
+
+	//alternative metod to calculate the catchment area (optional)
+	//flood fill terrain from outlets up, its catchment is first
+	std::vector<uint8_t> reached(g.size(), 0), entered(g.size(), 0);
+	std::vector<int> from(g.size(), -1);
+	using entry = std::pair<double, int>;
+	std::priority_queue<entry, std::vector<entry>, std::greater<entry>> open;
+	for (int o : outlets) {
+		reached[o] = 1;
+		entered[o] = 1;
+		open.emplace(h[o], o);
+	}
+	while (!open.empty()) {
+		const double level = open.top().first;
+		const int c = open.top().second;
+		open.pop();
+		const int b = catchment[c];
+		if (!entered[b]) {
+			entered[b] = 1;
+			drainReceiver[b] = from[c];
+		}
+
+		const int x = c % g.nx, y = c / g.nx;
+		for (int k = 0; k < 8; k++) {
+			const int nx = x + NEIGHBOUR_DX[k], ny = y + NEIGHBOUR_DY[k];
+			if (nx < 0 || ny < 0 || nx >= g.nx || ny >= g.ny) continue;
+			const int j = nx + g.nx * ny;
+			if (!active[j] || reached[j]) continue;
+			reached[j] = 1;
+			from[j] = c;
+			open.emplace(std::max(level, h[j]), j);
+		}
+	}
 }
 
 void upstreamMask(const std::vector<int>& stack, const std::vector<int>& receiver, int node, std::vector<uint8_t>& mask) {

@@ -30,9 +30,6 @@ struct grid {
 //receiver = steepest of 8 neighbours; length[i] = distance to receiver
 void computeReceiversD8(const grid& g, const std::vector<double>& z, const std::vector<uint8_t>& active, std::vector<int>& receiver, std::vector<double>& length);
 
-//fills pits so water can flow out (priority-flood + epsilon)
-void priorityFloodEpsilon(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& seeds, std::vector<double>& filled);
-
 //active cells on grid edge or next to inactive cell
 std::vector<int> boundaryCells(const grid& g, const std::vector<uint8_t>& active);
 
@@ -43,10 +40,16 @@ struct flowNetwork {
 	donorList donors;
 	std::vector<int> stack;
 	std::vector<int> baseNodes;
-	std::vector<double> filled;
 
-	//seeds = cells where water may leave terrain
-	void build(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& seeds, bool seedsAreBase);
+	std::vector<int> drainReceiver;
+	donorList drainDonors;
+	std::vector<int> drainStack;
+
+	//outlets = cells where water may leave terrain
+	void build(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& outlets);
+
+private:
+	void connectPits(const grid& g, const std::vector<double>& h, const std::vector<uint8_t>& active, const std::vector<int>& outlets);
 };
 
 //1 -> cell whose water flows through it
